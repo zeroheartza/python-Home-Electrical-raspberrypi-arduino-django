@@ -7,6 +7,7 @@
 #include <ESP8266WiFi.h> // Enables the ESP8266 to connect to the local network (via WiFi)
 #include <PubSubClient.h> // Allows us to connect to, and publish to the MQTT broker
 #include <PZEM004Tv30.h>
+#include "secrets.h" // copy secrets.example.h to secrets.h and fill in (not committed)
 
 PZEM004Tv30 pzem(5, 4);
 
@@ -15,15 +16,15 @@ const int buttonPin = 13; // Connect your button to pin #13
 
 // WiFi
 // Make sure to update this for your own WiFi network!
-const char* ssid = "REMOVED";
-const char* wifi_password = "REMOVED";
+const char* ssid = WIFI_SSID;
+const char* wifi_password = WIFI_PASSWORD;
 
 // MQTT
 // Make sure to update this for your own MQTT Broker!
-const char* mqtt_server = "192.168.1.102";
+const char* mqtt_server = MQTT_SERVER;
 const char* mqtt_topic = "test";
-const char* mqtt_username = "REMOVED";
-const char* mqtt_password = "REMOVED";
+const char* mqtt_username = MQTT_USERNAME;
+const char* mqtt_password = MQTT_PASSWORD;
 // The client id identifies the ESP8266 device. Think of it a bit like a hostname (Or just a name, like Greg).
 const char* clientID = "node1";
 

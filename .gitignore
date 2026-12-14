@@ -1,0 +1,5 @@
+.env
+mqtt_to_sever/secrets.h
+__pycache__/
+*.pyc
+db.sqlite3
