@@ -2,6 +2,7 @@ from django.shortcuts import render,redirect
 from django.http import HttpResponse
 from influxdb import InfluxDBClient
 import datetime
+import os
 
 def hello(request):
     #Query Data From Model
@@ -10,8 +11,9 @@ def hello(request):
 
 
 def searchDB(request):
-    client = InfluxDBClient(host='localhost', port=8086)
-    client.switch_database('mysampledb')
+    client = InfluxDBClient(host=os.environ.get('INFLUX_HOST', 'localhost'),
+                            port=int(os.environ.get('INFLUX_PORT', '8086')))
+    client.switch_database(os.environ.get('INFLUX_DB', 'home_power'))
 
     # startdate = request.GET['startdate']
     # starttime = request.GET['starttime']
@@ -21,9 +23,13 @@ def searchDB(request):
     starttime = str(request.GET['starttime'])+':00'
     enddate = str(request.GET['enddate'])
     endtime = str(request.GET['endtime'])+':00'
-    querydb = ("\nSELECT * FROM cpu where time >= '{} {}' and time < '{} {}'").format(startdate,starttime,enddate,endtime)
-    results = client.query(querydb)
-    points = results.get_points(tags={'host': 'serverA'})
+    # Readings written by bridge/mqtt_to_influx.py: measurement "power", field "value" (watts)
+    querydb = 'SELECT "value" FROM "power" WHERE time >= $start AND time < $end'
+    results = client.query(querydb, bind_params={
+        'start': '{} {}'.format(startdate, starttime),
+        'end': '{} {}'.format(enddate, endtime),
+    })
+    points = results.get_points()
     data=0
     n=0
 

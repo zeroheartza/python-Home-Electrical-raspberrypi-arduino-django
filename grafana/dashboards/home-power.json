@@ -1,0 +1,159 @@
+{
+  "uid": "home-power",
+  "title": "Home Power Monitor",
+  "tags": ["iot", "power"],
+  "timezone": "browser",
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": { "from": "now-24h", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "device",
+        "label": "Device",
+        "type": "query",
+        "datasource": { "type": "influxdb", "uid": "influxdb-home-power" },
+        "query": "SHOW TAG VALUES FROM \"power\" WITH KEY = \"device\"",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": { "text": "All", "value": "$__all" }
+      },
+      {
+        "name": "rate",
+        "label": "Rate (THB/kWh)",
+        "type": "textbox",
+        "query": "4.5",
+        "current": { "text": "4.5", "value": "4.5" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Current power",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-home-power" },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "query": "SELECT last(\"value\") FROM \"power\" WHERE \"device\" =~ /^$device$/ AND $timeFilter"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "decimals": 1,
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1000 },
+              { "color": "red", "value": 2500 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "area", "colorMode": "value" }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Energy used (selected range)",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-home-power" },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "query": "SELECT integral(\"value\", 1h) / 1000 FROM \"power\" WHERE \"device\" =~ /^$device$/ AND $timeFilter"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kwatth", "decimals": 2, "color": { "mode": "fixed", "fixedColor": "blue" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["sum"] }, "graphMode": "none", "colorMode": "value" }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Estimated cost",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-home-power" },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "query": "SELECT integral(\"value\", 1h) / 1000 * $rate FROM \"power\" WHERE \"device\" =~ /^$device$/ AND $timeFilter"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyTHB", "decimals": 2, "color": { "mode": "fixed", "fixedColor": "purple" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["sum"] }, "graphMode": "none", "colorMode": "value" }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Peak power",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-home-power" },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "query": "SELECT max(\"value\") FROM \"power\" WHERE \"device\" =~ /^$device$/ AND $timeFilter"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "watt", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "orange" } }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["max"] }, "graphMode": "none", "colorMode": "value" }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Power over time",
+      "gridPos": { "x": 0, "y": 5, "w": 24, "h": 10 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-home-power" },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "resultFormat": "time_series",
+          "alias": "$tag_device",
+          "query": "SELECT mean(\"value\") FROM \"power\" WHERE \"device\" =~ /^$device$/ AND $timeFilter GROUP BY time($__interval), \"device\" fill(null)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt",
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 15, "spanNulls": 300000 }
+        },
+        "overrides": []
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } }
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Daily energy (kWh)",
+      "gridPos": { "x": 0, "y": 15, "w": 24, "h": 9 },
+      "datasource": { "type": "influxdb", "uid": "influxdb-home-power" },
+      "targets": [
+        {
+          "refId": "A",
+          "rawQuery": true,
+          "resultFormat": "table",
+          "alias": "kWh",
+          "query": "SELECT integral(\"value\", 1h) / 1000 AS \"kWh\" FROM \"power\" WHERE \"device\" =~ /^$device$/ AND $timeFilter GROUP BY time(1d) fill(0) tz('Asia/Bangkok')"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "kwatth", "decimals": 2, "color": { "mode": "fixed", "fixedColor": "blue" } }, "overrides": [] },
+      "options": { "xTickLabelRotation": 0, "showValue": "auto", "legend": { "showLegend": false }, "xField": "Time" }
+    }
+  ]
+}

@@ -22,7 +22,7 @@ const char* wifi_password = WIFI_PASSWORD;
 // MQTT
 // Make sure to update this for your own MQTT Broker!
 const char* mqtt_server = MQTT_SERVER;
-const char* mqtt_topic = "test";
+const char* mqtt_topic = "home/power/node1"; // bridge tags readings by the last segment
 const char* mqtt_username = MQTT_USERNAME;
 const char* mqtt_password = MQTT_PASSWORD;
 // The client id identifies the ESP8266 device. Think of it a bit like a hostname (Or just a name, like Greg).

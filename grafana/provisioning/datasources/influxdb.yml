@@ -1,0 +1,11 @@
+apiVersion: 1
+datasources:
+  - name: InfluxDB
+    uid: influxdb-home-power
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    database: home_power
+    isDefault: true
+    jsonData:
+      httpMode: GET

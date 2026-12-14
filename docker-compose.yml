@@ -1,0 +1,48 @@
+# Everything that runs on the Raspberry Pi: broker, database, bridge, dashboards.
+# Start with:  docker compose up -d
+# Grafana:     http://<pi-ip>:3000  (admin / value of GRAFANA_ADMIN_PASSWORD)
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883"]
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:1.8
+    ports: ["8086:8086"]
+    environment:
+      INFLUXDB_DB: home_power
+    volumes:
+      - influxdb-data:/var/lib/influxdb
+    restart: unless-stopped
+
+  bridge:
+    build: ./bridge
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_TOPIC_PREFIX: home/power
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      INFLUX_HOST: influxdb
+      INFLUX_DB: home_power
+    depends_on: [mosquitto, influxdb]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/home-power.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on: [influxdb]
+    restart: unless-stopped
+
+volumes:
+  influxdb-data:
+  grafana-data:
